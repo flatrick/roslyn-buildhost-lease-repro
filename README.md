@@ -87,7 +87,9 @@ The number of seconds left in two leases, with one call to the build host at abo
 
 ## A change that makes the error go away
 
-This is an experiment, not a proposed fix. It shows that the error goes away when the leases do not expire. I do not know if it is the right change for Roslyn, or what other effects it has.
+This is an experiment, not a proposed fix. In the tested cases, the error no longer occurs when the leases do not expire. I do not know if this is the right change for Roslyn, or what side effects it has.
+
+Not tested: memory use, large solutions, parallel loads, a build of Roslyn from source with this change, and the Roslyn test suite.
 
 I overrode `InitializeLifetimeService` in the five types above, so that it returns `null`:
 
@@ -99,7 +101,7 @@ I overrode `InitializeLifetimeService` in the five types above, so that it retur
 
 **Observed.** I added this override to patched copies of the build host (changed binaries, not builds from source). With 5.13.0, both slow cases then loaded all projects. With 5.9.0, the same two kinds of slow load also succeeded, with similar test projects. With a shortened lease in 5.9.0, the load failed in at least one test when I left out the override in any one of the five types.
 
-**Observed with 5.13.0.** Without a lease, a `ProjectFile` stays registered with remoting after its `Dispose` call, until the build host process ends. A second patched copy also called `RemotingServices.Disconnect(this)` at the end of `ProjectFile.Dispose`. Both slow cases loaded, and process snapshots no longer showed a disposed `ProjectFile` as a remoted object. I did not measure the memory use.
+**Observed with 5.13.0.** Without a lease, a `ProjectFile` stays registered with remoting after its `Dispose` call, until the build host process ends. A second patched copy also called `RemotingServices.Disconnect(this)` at the end of `ProjectFile.Dispose`. Both slow cases loaded, and process snapshots no longer showed a disposed `ProjectFile` as a remoted object.
 
 **Inferred.** 5.13.0 also has a sixth remoted type, `ProjectInstance`. It could have the same problem if it can live longer than 5 minutes. My patched copies did not change it, and I never saw it in the snapshots.
 
