@@ -96,9 +96,16 @@ Override `InitializeLifetimeService` in the five types above, and return `null`:
 #endif
 ```
 
-**Observed.** A patched copy of the 5.9.0 build host with this override loaded all projects in both slow cases. With a shortened lease, each of the five types needed the override in at least one test. I did not test the fix with 5.12.0 or 5.13.0.
+**Observed.** I added this override to patched copies of the build host (changed binaries, not builds from source). With 5.13.0, both slow cases then loaded all projects. With 5.9.0, the same two kinds of slow load also succeeded, with similar test projects. With a shortened lease in 5.9.0, each of the five types needed the override in at least one test.
 
-**Inferred.** Without a lease, remoting keeps each `ProjectFile` until the build host process ends. In 5.12.0 and later, `ProjectFile.Dispose` could call `RemotingServices.Disconnect(this)` to release it.
+**Observed with 5.13.0.** Without a lease, a `ProjectFile` stays registered with remoting after its `Dispose` call, until the build host process ends. A second patched copy also called `RemotingServices.Disconnect(this)` at the end of `ProjectFile.Dispose`. Both slow cases loaded, and process snapshots no longer showed a disposed `ProjectFile` as a remoted object. I did not measure the memory use.
+
+**Inferred.** 5.13.0 also has a sixth remoted type, `ProjectInstance`. It needs the same override if it can live longer than 5 minutes. My patched copies did not change it, and I never saw it in the snapshots.
+
+| Command with 5.13.0 | Original | With the override | With the override and `Disconnect` |
+|---|---|---|---|
+| `slow-target 105` | fails after 5 min 26 s | loads in 7 min 7 s | loads in 7 min 7 s |
+| `wait 75` | fails after 6 min 23 s | loads in 15 min 4 s | loads in 15 min 4 s |
 
 ## Test environment
 
