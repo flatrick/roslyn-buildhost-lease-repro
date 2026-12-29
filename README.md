@@ -85,22 +85,23 @@ The number of seconds left in two leases, with one call to the build host at abo
 
 **Inferred.** `RpcServer` calls `RpcMethodInvoker.InvokeMethod(rpcTarget, ...)` across the boundary, and this call renews the lease of the invoker. `rpcTarget` is only an argument. In its own domain it becomes the real object again, and the invoker calls it without a proxy. Remoting does not see that call, so the lease of the build host object ends 5 minutes after its creation, regardless of use.
 
-## Suggested fix
+## A change that makes the error go away
 
-Override `InitializeLifetimeService` in the five types above, and return `null`:
+This is an experiment, not a proposed fix. It shows that the error goes away when the leases do not expire. I do not know if it is the right change for Roslyn, or what other effects it has.
+
+I overrode `InitializeLifetimeService` in the five types above, so that it returns `null`:
 
 ```csharp
 #if NETFRAMEWORK
-    // The object must live as long as the build host process.
     public override object? InitializeLifetimeService() => null;
 #endif
 ```
 
-**Observed.** I added this override to patched copies of the build host (changed binaries, not builds from source). With 5.13.0, both slow cases then loaded all projects. With 5.9.0, the same two kinds of slow load also succeeded, with similar test projects. With a shortened lease in 5.9.0, each of the five types needed the override in at least one test.
+**Observed.** I added this override to patched copies of the build host (changed binaries, not builds from source). With 5.13.0, both slow cases then loaded all projects. With 5.9.0, the same two kinds of slow load also succeeded, with similar test projects. With a shortened lease in 5.9.0, the load failed in at least one test when I left out the override in any one of the five types.
 
 **Observed with 5.13.0.** Without a lease, a `ProjectFile` stays registered with remoting after its `Dispose` call, until the build host process ends. A second patched copy also called `RemotingServices.Disconnect(this)` at the end of `ProjectFile.Dispose`. Both slow cases loaded, and process snapshots no longer showed a disposed `ProjectFile` as a remoted object. I did not measure the memory use.
 
-**Inferred.** 5.13.0 also has a sixth remoted type, `ProjectInstance`. It needs the same override if it can live longer than 5 minutes. My patched copies did not change it, and I never saw it in the snapshots.
+**Inferred.** 5.13.0 also has a sixth remoted type, `ProjectInstance`. It could have the same problem if it can live longer than 5 minutes. My patched copies did not change it, and I never saw it in the snapshots.
 
 | Command with 5.13.0 | Original | With the override | With the override and `Disconnect` |
 |---|---|---|---|
