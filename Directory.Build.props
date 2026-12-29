@@ -1,0 +1,3 @@
+<Project>
+  <!-- Intentionally empty: MSBuild must not import a file of a parent folder. -->
+</Project>

@@ -1,0 +1,7 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Stands for a large project, a slow task, or a slow machine. -->
+  <Target Name="SlowTarget" BeforeTargets="ResolveAssemblyReferences" Condition="'$(SlowTargetSeconds)' != ''">
+    <PropertyGroup><PingCount>$([MSBuild]::Add($(SlowTargetSeconds), 1))</PingCount></PropertyGroup>
+    <Exec Command="ping -n $(PingCount) 127.0.0.1" StandardOutputImportance="low" />
+  </Target>
+</Project>
