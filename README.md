@@ -101,7 +101,7 @@ I overrode `InitializeLifetimeService` in the five types above, so that it retur
 
 **Observed.** I added this override to patched copies of the build host (changed binaries, not builds from source). With 5.13.0, both slow cases then loaded all projects. With 5.9.0, the same two kinds of slow load also succeeded, with similar test projects. With a shortened lease in 5.9.0, the load failed in at least one test when I left out the override in any one of the five types.
 
-**Observed with 5.13.0.** Without a lease, a `ProjectFile` stays registered with remoting after its `Dispose` call, until the build host process ends. A second patched copy also called `RemotingServices.Disconnect(this)` at the end of `ProjectFile.Dispose`. Both slow cases loaded, and process snapshots no longer showed a disposed `ProjectFile` as a remoted object.
+**Observed with 5.13.0.** Without a lease, a `ProjectFile` stays registered with remoting after its `Dispose` call. It was still registered in the last snapshot before the build host process ended. A second patched copy also called `RemotingServices.Disconnect(this)` at the end of `ProjectFile.Dispose`. Both slow cases loaded, and in the process snapshots a disposed `ProjectFile` was no longer registered with remoting.
 
 **Read in the source (5.13.0), not run.** `ProjectInstance` is also a `MarshalByRefObject` type in the .NET Framework build host, but I found no code path that creates it there. Only the loader for file-based C# programs creates it, and `BuildHostProjectFileInfoProvider` and the language server always request the .NET Core build host for these programs. That build host has no second `AppDomain`, so the object has no lease. My patched copies did not change this type.
 
