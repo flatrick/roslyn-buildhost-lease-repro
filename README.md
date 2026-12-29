@@ -103,7 +103,7 @@ I overrode `InitializeLifetimeService` in the five types above, so that it retur
 
 **Observed with 5.13.0.** Without a lease, a `ProjectFile` stays registered with remoting after its `Dispose` call, until the build host process ends. A second patched copy also called `RemotingServices.Disconnect(this)` at the end of `ProjectFile.Dispose`. Both slow cases loaded, and process snapshots no longer showed a disposed `ProjectFile` as a remoted object.
 
-**Inferred.** 5.13.0 also has a sixth remoted type, `ProjectInstance`. It could have the same problem if it can live longer than 5 minutes. My patched copies did not change it, and I never saw it in the snapshots.
+**Read in the source (5.13.0), not run.** `ProjectInstance` is also a `MarshalByRefObject` type in the .NET Framework build host, but I found no code path that creates it there. Only the loader for file-based C# programs creates it, and `BuildHostProjectFileInfoProvider` and the language server always request the .NET Core build host for these programs. That build host has no second `AppDomain`, so the object has no lease. My patched copies did not change this type.
 
 | Command with 5.13.0 | Original | With the override | With the override and `Disconnect` |
 |---|---|---|---|
